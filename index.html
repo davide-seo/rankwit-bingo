@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RankWit Bingo di Natale</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: notte di Natale in indigo RankWit. A sinistra il palco (la pallina appesa) e le tue cartelle di carta, a destra il tabellone e la regia. */
+:root {
+  color-scheme: dark;
+  --bg: #09041d;
+  --surface: #110a37;
+  --surface-2: #19114d;
+  --line: #231b5e;
+  --line-2: #342a7e;
+  --ink: #f0eeff;
+  --body: #c9c4ee;
+  --muted: #9d97d0;
+  --primary: #706ef8;
+  --primary-strong: #5f5cf0;
+  --primary-soft: #b9b7ff;
+  --red: #f03b34;
+  --red-deep: #b51d2a;
+  --green: #22d987;
+  --gold: #ffce5c;
+  --gold-deep: #c9932a;
+  --paper: #f7f6fe;
+  --paper-ink: #09041d;
+  --paper-line: #d2cffc;
+  --paper-muted: #56508c;
+  --paper-hatch: #e6e4f8;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--bg); color: var(--body); }
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); color: var(--ink); margin: 0; text-wrap: balance; }
+
+#snow, #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#snow { z-index: 0; }
+#confetti { z-index: 60; }
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-block: 18px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Barra in alto */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 14px; color: var(--ink); min-width: 0; }
+.brand svg { height: 24px; width: auto; display: block; }
+.brand .sep { width: 1px; height: 22px; background: var(--line-2); }
+.brand .event { font-weight: 700; font-size: 15px; letter-spacing: .01em; white-space: nowrap; }
+.brand .event em { font-style: normal; color: var(--gold); }
+.top-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line-2);
+  font-size: 13px; font-weight: 600; color: var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.pill.live .dot { background: var(--green); box-shadow: 0 0 0 4px rgba(34,217,135,.18); }
+.pill.lobby .dot { background: var(--gold); }
+.pill.ended .dot { background: var(--red); }
+.toggle {
+  border: 1px solid var(--line-2); background: transparent; border-radius: 999px;
+  padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.toggle[aria-pressed="true"] { color: var(--ink); background: var(--surface-2); border-color: var(--primary); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  min-width: 0;
+}
+.panel h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.panel h2 .count { color: var(--ink); font-family: var(--font-mono); letter-spacing: 0; margin-left: 6px; }
+
+/* Palco: la pallina appesa */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--line-2);
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(112,110,248,.28), transparent 60%),
+    radial-gradient(80% 70% at 0% 100%, rgba(240,59,52,.14), transparent 60%),
+    var(--surface);
+  padding: 0 28px 26px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 32px;
+  align-items: center;
+}
+.hang { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
+.hang .string { width: 2px; height: 40px; background: linear-gradient(var(--line-2), var(--gold-deep)); }
+.bauble {
+  --size: clamp(140px, 22vw, 210px);
+  position: relative;
+  width: var(--size); height: var(--size);
+  margin-top: 18px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,.55) 0 5%, transparent 16%),
+    radial-gradient(circle at 50% 55%, var(--primary) 0%, var(--primary-strong) 38%, #3c3aab 70%, #19114d 100%);
+  box-shadow: 0 24px 60px rgba(95,92,240,.35), inset -14px -18px 40px rgba(9,4,29,.5);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: calc(var(--size) * .46);
+  line-height: 1;
+  color: #fff;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 12px rgba(9,4,29,.45);
+}
+.bauble::before {
+  content: ""; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+  width: 26%; height: 22px; border-radius: 5px 5px 3px 3px;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold) 45%, var(--gold-deep));
+}
+.bauble.red {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,.55) 0 5%, transparent 16%),
+    radial-gradient(circle at 50% 55%, #ff6a5f 0%, var(--red) 40%, var(--red-deep) 75%, #4a0a16 100%);
+  box-shadow: 0 24px 60px rgba(240,59,52,.3), inset -14px -18px 40px rgba(9,4,29,.45);
+}
+.bauble.gold {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,.6) 0 5%, transparent 16%),
+    radial-gradient(circle at 50% 55%, #ffe39a 0%, var(--gold) 40%, var(--gold-deep) 75%, #5c3d08 100%);
+  box-shadow: 0 24px 60px rgba(255,206,92,.35), inset -14px -18px 40px rgba(9,4,29,.35);
+  color: var(--paper-ink); text-shadow: 0 2px 8px rgba(255,255,255,.35);
+}
+.egg-tag { display: inline-flex; align-self: flex-start; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--gold); color: var(--paper-ink); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.board div.egg.on:not(.last) { background: var(--gold-deep); border-color: var(--gold); }
+.bauble.idle { font-size: calc(var(--size) * .36); color: rgba(255,255,255,.9); }
+.swing { animation: swing 1.6s cubic-bezier(.3,.7,.3,1); }
+@keyframes swing {
+  0% { transform: rotate(-14deg); }
+  30% { transform: rotate(9deg); }
+  55% { transform: rotate(-5deg); }
+  78% { transform: rotate(2deg); }
+  100% { transform: rotate(0); }
+}
+.stage-text { min-width: 0; padding-top: 30px; display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.meaning { font-size: clamp(24px, 3.4vw, 38px); font-weight: 800; line-height: 1.12; letter-spacing: -.015em; }
+.stage-sub { color: var(--muted); font-size: 14px; max-width: 52ch; }
+.recent { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+.recent .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.mini {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 14px; color: #fff;
+  background: radial-gradient(circle at 35% 30%, var(--primary-soft) 0 8%, var(--primary-strong) 45%, #2a2780 100%);
+  font-variant-numeric: tabular-nums;
+}
+.mini:nth-child(odd) { background: radial-gradient(circle at 35% 30%, #ff9a91 0 8%, var(--red) 45%, #7d1020 100%); }
+.mini:nth-child(3n) { background: radial-gradient(circle at 35% 30%, #fff1c9 0 8%, var(--gold-deep) 50%, #7a5510 100%); }
+@media (max-width: 640px) {
+  .stage { grid-template-columns: minmax(0,1fr); justify-items: center; text-align: center; padding: 0 18px 22px; }
+  .stage-text { padding-top: 6px; align-items: center; }
+  .recent { justify-content: center; }
+}
+
+/* Podio */
+.podium { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 6px; }
+.place {
+  border-radius: 12px; padding: 12px 14px; border: 1px solid var(--line-2); background: rgba(9,4,29,.35);
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left;
+}
+.place .pos { font-family: var(--font-mono); font-size: 12px; color: var(--gold); letter-spacing: .06em; }
+.place.second .pos { color: var(--primary-soft); }
+.place .who { font-weight: 800; font-size: 19px; color: var(--ink); overflow-wrap: anywhere; }
+.place .how { font-size: 13px; color: var(--muted); }
+.place.empty .who { color: var(--muted); font-weight: 600; font-size: 15px; }
+
+/* Entrata e quiz */
+.join { display: flex; flex-direction: column; gap: 18px; }
+.join-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.panel .join-head h2 { font-size: 24px; letter-spacing: -.01em; text-transform: none; color: var(--ink); margin: 0; }
+.steps { display: flex; gap: 6px; }
+.steps span { width: 28px; height: 5px; border-radius: 3px; background: var(--line-2); }
+.steps span.on { background: var(--gold); }
+.field { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.field input {
+  background: var(--bg); border: 1px solid var(--line-2); border-radius: 10px;
+  padding: 13px 14px; font-size: 17px; color: var(--ink);
+}
+.field input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(112,110,248,.25); }
+.q { font-size: clamp(20px, 2.6vw, 26px); font-weight: 800; line-height: 1.2; color: var(--ink); max-width: 30ch; }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .opts { grid-template-columns: minmax(0, 1fr); } }
+.opt {
+  display: flex; gap: 12px; align-items: flex-start; text-align: left;
+  background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px;
+  padding: 14px; color: var(--ink); font-weight: 600; font-size: 15px; line-height: 1.35;
+  transition: border-color .15s, transform .15s, background .15s;
+}
+.opt:hover { border-color: var(--primary); transform: translateY(-1px); }
+.opt .k {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-family: var(--font-mono); font-size: 13px;
+  background: var(--bg); color: var(--gold); border: 1px solid var(--line-2);
+}
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn {
+  border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 700; font-size: 15px;
+  background: var(--primary-strong); color: #fff;
+  transition: background .15s, transform .1s;
+}
+.btn:hover { background: var(--primary); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.gold { background: var(--gold); color: var(--paper-ink); }
+.btn.gold:hover { background: #ffd97f; }
+.btn.red { background: var(--red); }
+.btn.red:hover { background: #ff574f; }
+.btn.ghost { background: transparent; border: 1px solid var(--line-2); color: var(--body); }
+.btn.ghost:hover { border-color: var(--primary); color: var(--ink); }
+.btn.big { padding: 16px 22px; font-size: 17px; width: 100%; }
+.note { font-size: 13px; color: var(--muted); }
+.err { font-size: 14px; color: #ff8d86; }
+
+/* Cartelle */
+.cards { display: flex; flex-direction: column; gap: 16px; }
+.cards-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.panel .cards-head h2 { font-size: 22px; text-transform: none; letter-spacing: -.01em; color: var(--ink); margin: 0; }
+.cards-head .note b { color: var(--ink); }
+.card {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 12px;
+  padding: 14px 14px 12px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.35);
+  position: relative;
+}
+.card::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 12px 12px 0 0;
+  background: repeating-linear-gradient(90deg, var(--red) 0 14px, var(--paper) 14px 20px, var(--green) 20px 34px, var(--paper) 34px 40px);
+}
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin: 4px 0 10px; }
+.card-title { font-weight: 800; font-size: 17px; color: var(--paper-ink); line-height: 1.2; }
+.card-tag { font-size: 13px; color: var(--paper-muted); }
+.missing {
+  flex: none; font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  padding: 4px 9px; border-radius: 999px; background: var(--paper-hatch); color: var(--paper-muted);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.missing.hot { background: var(--red); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+.missing.done { background: var(--gold); color: var(--paper-ink); }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.grid {
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr));
+  border: 2px solid var(--paper-ink); border-radius: 6px; overflow: hidden;
+}
+.cell {
+  aspect-ratio: 1 / .92;
+  display: grid; place-items: center;
+  border-right: 1px solid var(--paper-line); border-bottom: 1px solid var(--paper-line);
+  font-weight: 800; font-size: clamp(14px, 2.3vw, 22px);
+  font-variant-numeric: tabular-nums;
+  position: relative;
+  color: var(--paper-ink);
+}
+.cell:nth-child(9n) { border-right: 0; }
+.cell:nth-child(n+19) { border-bottom: 0; }
+.cell.blank { background: repeating-linear-gradient(135deg, var(--paper-hatch) 0 4px, var(--paper) 4px 9px); }
+.cell .n { position: relative; z-index: 1; }
+.cell.hit .n { color: #fff; }
+.cell.hit::before {
+  content: ""; position: absolute; width: 74%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8a80 0 10%, var(--red) 50%, var(--red-deep) 100%);
+  box-shadow: 0 3px 8px rgba(181,29,42,.35);
+}
+.cell.hit.fresh::before { animation: stamp .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes stamp { 0% { transform: scale(1.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.cell.lucky::after {
+  content: "★"; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--primary-strong); z-index: 2;
+}
+.cell.hit.lucky::after { color: var(--gold); }
+.card-foot { margin-top: 8px; font-size: 12px; color: var(--paper-muted); }
+.card-foot b { color: var(--paper-ink); font-weight: 700; }
+
+/* Tabellone */
+.board { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.board div {
+  aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px;
+  font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.board div.on { background: var(--primary-strong); border-color: var(--primary); color: #fff; font-weight: 500; }
+.board div.last { background: var(--red); border-color: #ff7a72; color: #fff; box-shadow: 0 0 0 3px rgba(240,59,52,.3); }
+.board-foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Giocatori */
+.plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.plist li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center;
+  padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line);
+}
+.plist li.me { border-color: var(--primary); }
+.pname { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pname small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.pmiss { font-family: var(--font-mono); font-size: 13px; color: var(--body); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pmiss.hot { color: #ff8d86; font-weight: 500; }
+.badge { font-family: var(--font-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: var(--paper-ink); font-weight: 500; }
+.badge.second { background: var(--primary-soft); }
+.xbtn { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+.xbtn:hover { color: #ff8d86; background: var(--surface-2); }
+.empty { color: var(--muted); font-size: 14px; }
+
+/* Regia */
+.host { border-color: var(--gold-deep); background: linear-gradient(180deg, rgba(255,206,92,.08), transparent 60%), var(--surface); }
+.host h2 { color: var(--gold); }
+.host .stack { display: flex; flex-direction: column; gap: 10px; }
+.host select { background: var(--bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 10px; }
+.confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--red); }
+
+.rules ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.rules b { color: var(--ink); }
+
+/* Annuncio vincitore */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center;
+  background: rgba(9,4,29,.78);
+  backdrop-filter: blur(6px);
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px));
+}
+.overlay-box {
+  width: min(560px, 100%);
+  background: var(--surface); border: 1px solid var(--gold-deep); border-radius: 20px;
+  padding: 28px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center;
+  box-shadow: 0 30px 80px rgba(0,0,0,.5);
+}
+.overlay-box .big { font-size: clamp(34px, 6vw, 52px); font-weight: 800; color: var(--gold); letter-spacing: -.02em; line-height: 1; }
+.overlay-box .who { font-size: clamp(22px, 4vw, 30px); font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+.overlay-box .podium { width: 100%; }
+
+/* Parola d'ordine */
+.gate {
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; place-items: center;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(112,110,248,.25), transparent 60%), rgba(9,4,29,.94);
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px));
+}
+.gate form {
+  width: min(440px, 100%); display: flex; flex-direction: column; gap: 16px; align-items: stretch;
+  background: var(--surface); border: 1px solid var(--line-2); border-radius: 20px; padding: 28px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.5);
+}
+.gate .gate-logo { color: var(--ink); display: flex; align-items: center; gap: 12px; }
+.gate .gate-logo svg { height: 22px; width: auto; }
+.gate h1 { font-size: 26px; letter-spacing: -.01em; }
+.gate .mini-bauble { width: 54px; height: 54px; border-radius: 50%; position: relative; margin-top: 8px; background: radial-gradient(circle at 35% 30%, #ff9a91 0 8%, var(--red) 45%, #7d1020 100%); }
+.gate .mini-bauble::before { content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 30%; height: 10px; border-radius: 3px; background: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .swing, .missing.hot, .cell.hit.fresh::before { animation: none; }
+  .opt, .btn { transition: none; }
+}
+</style>
+</head>
+<body>
+
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span aria-label="RankWit AI" role="img"><svg viewBox="0 0 1533 220" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M127.27 157.73L114.55 185.78L99.4199 219.12H99.4099L84.2798 185.78L28.3398 62.46H58.5999L99.4099 152.42L112.13 124.4L127.27 157.73Z" fill="currentColor"/><path d="M279.09 0L207.02 158.86L191.88 125.51L248.83 0H279.09Z" fill="currentColor"/><path d="M179.68 152.42L194.81 185.77L179.68 219.12H179.67L164.55 185.77L139.55 130.67L124.41 97.32L139.55 63.96L156.21 27.23H12.35L0 0H198.83L186.47 27.23L154.68 97.32L179.68 152.42Z" fill="currentColor"/><path d="M478.81 196.85L435.63 197.1L397.68 128.85H364.88V197.05H323.7V18.4497L405.65 18.4097C417.14 18.4097 428.04 19.6197 438.51 23.6297C452.95 29.0097 463.53 39.8097 467.8 54.5997C475.05 82.6597 466.72 113.07 437.48 123.66L478.81 196.84V196.85ZM426.04 88.7097C429.47 81.5697 429.23 73.4497 426.29 66.5097C422.7 60.2197 416.56 57.7797 409.41 56.7797L364.89 56.7097V98.5997L408.6 98.4397C415.79 97.3397 422.26 95.4897 426.04 88.7097Z" fill="currentColor"/><path d="M1100.1 18.5499L1123.46 18.4399L1081.21 197.06L1048.15 197.04L1015.14 41.2899L982.13 197.06L949.3 197.04L907.08 18.5099L930.41 18.4999L966.05 173.45L999.08 18.4599L1031.65 18.3999L1064.51 174.09L1100.1 18.5499Z" fill="currentColor"/><path d="M861.93 131.44L902.39 196.98L855.15 197.09L816.82 132.29L815.24 134.83L815.28 197.05L773.89 197.06V18.4297L815.28 18.4097L815.25 128.94L816.82 131.59L856.01 68.8997H900.93L861.93 131.44Z" fill="currentColor"/><path d="M483.27 160.8C482.72 146.1 488.73 133.45 501.56 126.7C520.15 116.92 544.16 117.75 565.65 120.58C566.3 114.84 565.39 108.32 560.7 104.24C556.16 100.29 550.16 99.4198 544.09 98.4998C526.64 97.9598 509.82 100.63 493 106.19L502.52 69.9598C520.16 65.1898 538.01 63.3198 556.14 64.2498C564.96 64.9598 573.19 66.3298 581.25 69.6798C592.65 74.4098 600.71 83.5497 604.32 95.3497C605.84 101.52 607.01 107.67 607.02 114.3L607.07 194.45C583.93 198.84 561.06 201.43 537.61 200.58C526.97 200.19 516.98 198.45 507.41 194.85C492.55 189.47 483.89 176.86 483.28 160.81L483.27 160.8ZM565.9 168.71L565.82 144.03C555.47 142.56 545.77 141.91 536.22 143.92C529.59 145.86 525.43 150.16 525.72 156.65C526.39 171.86 549.73 170.74 565.9 168.7V168.71Z" fill="currentColor"/><path d="M710.02 116.32C709.61 107.34 704.42 101.75 696.04 100.59C687.85 99.4599 679.47 100.24 670.68 101.88V197.05H629.26V69.8499C648.13 66.7599 666.72 64.2399 685.82 63.2399C698.24 62.5899 710.09 63.9099 721.51 67.7799C742.44 75.3399 750.78 91.1999 751.47 113.11V197.04H710.06L710.02 116.31V116.32Z" fill="currentColor"/><path d="M1451.03 143.29L1370.47 143.22L1349.89 197.09L1327.57 196.95L1397.26 18.5197L1423.71 18.4097L1494.13 196.92L1471.7 197.08L1451.05 143.29H1451.03ZM1443.7 124.23L1410.51 40.1897L1377.43 124.32L1443.7 124.23Z" fill="currentColor"/><path d="M1274.71 176.45V197.09L1243.69 196.92C1229.66 196.85 1214.14 193.08 1208.2 180.3C1205.48 174.44 1204.08 167.84 1204.07 161.14L1204.01 94.6296H1180.52L1180.43 74.4796L1204.03 74.4496V33.6996L1226.05 33.6196L1226.09 74.4296L1274.46 74.4696V94.6296H1226.07L1226.16 154.51C1226.17 161.47 1229.11 167.44 1234.02 171.78C1238.69 174.44 1243.97 176.25 1249.51 176.29L1274.71 176.44V176.45Z" fill="currentColor"/><path d="M1532.88 196.97L1511.33 197.09V18.4697L1532.88 18.4797V196.97Z" fill="currentColor"/><path d="M1160.85 196.87L1139.12 197.11V74.48H1160.84L1160.85 196.87Z" fill="currentColor"/><path d="M1157.5 36.1097C1162.52 39.0197 1163.52 44.7898 1161.78 49.8198C1160.23 54.2898 1155.21 56.6998 1149.83 56.6898C1144.75 56.6898 1139.84 54.5198 1138.16 50.3898C1136.14 45.4298 1136.91 39.6697 1141.42 36.5997C1146.05 33.4397 1152.36 33.1297 1157.51 36.1097H1157.5Z" fill="currentColor"/></svg></span>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="event">Bingo di Natale <em>2026</em></span>
+    </div>
+    <div class="top-tools">
+      <span id="statusPill" class="pill"><span class="dot"></span><span id="statusText">Mi collego alla partita…</span></span>
+      <button id="soundBtn" class="toggle" type="button" aria-pressed="false">Suono</button>
+      <button id="voiceBtn" class="toggle" type="button" aria-pressed="false" hidden>Voce</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="col">
+      <section class="stage" id="stage" aria-live="polite">
+        <div class="hang" id="hang">
+          <div class="string"></div>
+          <div class="bauble idle" id="bauble">?</div>
+        </div>
+        <div class="stage-text" id="stageText">
+          <span class="eyebrow">La smorfia SEO</span>
+          <div class="meaning">Ogni numero ha il suo significato, dall'1 «La homepage» al 90 «La paura».</div>
+          <p class="stage-sub">L'estrazione parte quando l'host apre il gioco. Intanto scegli le tue cartelle.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="me"></section>
+    </div>
+
+    <aside class="col">
+      <section class="panel host" id="host" hidden></section>
+
+      <section class="panel">
+        <h2>Tabellone <span class="count" id="drawnCount">0/90</span></h2>
+        <div class="board" id="board" aria-label="Numeri estratti"></div>
+        <div class="board-foot"><span id="boardLeft">90 numeri nel sacchetto</span><span>in rosso l'ultimo</span></div>
+      </section>
+
+      <section class="panel">
+        <h2>Sul filo <span class="count" id="playerCount">0</span></h2>
+        <ol class="plist" id="players"><li class="empty" style="display:block;border:0;background:none;padding:0">Nessuno ha ancora scelto le cartelle.</li></ol>
+      </section>
+
+      <section class="panel rules">
+        <h2>Come si gioca</h2>
+        <ol>
+          <li>Scrivi il tuo nome e rispondi a <b>tre domande</b>: ogni risposta ti assegna una cartella.</li>
+          <li>Ogni cartella ha 15 numeri. Quelli con la stellina sono i <b>tuoi numeri della smorfia</b>, legati alla risposta.</li>
+          <li>I numeri estratti si segnano da soli. Vince chi copre per primo <b>tutta una cartella</b>.</li>
+          <li><b>Primo e secondo posto</b>: dopo il primo bingo si continua finché qualcun altro fa il secondo. Due bingo con lo stesso numero valgono un posto a pari merito.</li>
+        </ol>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="overlay-box" id="overlayBox"></div>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div class="gate" id="gate" hidden>
+  <form id="gateForm" autocomplete="off">
+    <div class="gate-logo"><span aria-label="RankWit AI" role="img"><svg viewBox="0 0 1533 220" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M127.27 157.73L114.55 185.78L99.4199 219.12H99.4099L84.2798 185.78L28.3398 62.46H58.5999L99.4099 152.42L112.13 124.4L127.27 157.73Z" fill="currentColor"/><path d="M279.09 0L207.02 158.86L191.88 125.51L248.83 0H279.09Z" fill="currentColor"/><path d="M179.68 152.42L194.81 185.77L179.68 219.12H179.67L164.55 185.77L139.55 130.67L124.41 97.32L139.55 63.96L156.21 27.23H12.35L0 0H198.83L186.47 27.23L154.68 97.32L179.68 152.42Z" fill="currentColor"/><path d="M478.81 196.85L435.63 197.1L397.68 128.85H364.88V197.05H323.7V18.4497L405.65 18.4097C417.14 18.4097 428.04 19.6197 438.51 23.6297C452.95 29.0097 463.53 39.8097 467.8 54.5997C475.05 82.6597 466.72 113.07 437.48 123.66L478.81 196.84V196.85ZM426.04 88.7097C429.47 81.5697 429.23 73.4497 426.29 66.5097C422.7 60.2197 416.56 57.7797 409.41 56.7797L364.89 56.7097V98.5997L408.6 98.4397C415.79 97.3397 422.26 95.4897 426.04 88.7097Z" fill="currentColor"/><path d="M1100.1 18.5499L1123.46 18.4399L1081.21 197.06L1048.15 197.04L1015.14 41.2899L982.13 197.06L949.3 197.04L907.08 18.5099L930.41 18.4999L966.05 173.45L999.08 18.4599L1031.65 18.3999L1064.51 174.09L1100.1 18.5499Z" fill="currentColor"/><path d="M861.93 131.44L902.39 196.98L855.15 197.09L816.82 132.29L815.24 134.83L815.28 197.05L773.89 197.06V18.4297L815.28 18.4097L815.25 128.94L816.82 131.59L856.01 68.8997H900.93L861.93 131.44Z" fill="currentColor"/><path d="M483.27 160.8C482.72 146.1 488.73 133.45 501.56 126.7C520.15 116.92 544.16 117.75 565.65 120.58C566.3 114.84 565.39 108.32 560.7 104.24C556.16 100.29 550.16 99.4198 544.09 98.4998C526.64 97.9598 509.82 100.63 493 106.19L502.52 69.9598C520.16 65.1898 538.01 63.3198 556.14 64.2498C564.96 64.9598 573.19 66.3298 581.25 69.6798C592.65 74.4098 600.71 83.5497 604.32 95.3497C605.84 101.52 607.01 107.67 607.02 114.3L607.07 194.45C583.93 198.84 561.06 201.43 537.61 200.58C526.97 200.19 516.98 198.45 507.41 194.85C492.55 189.47 483.89 176.86 483.28 160.81L483.27 160.8ZM565.9 168.71L565.82 144.03C555.47 142.56 545.77 141.91 536.22 143.92C529.59 145.86 525.43 150.16 525.72 156.65C526.39 171.86 549.73 170.74 565.9 168.7V168.71Z" fill="currentColor"/><path d="M710.02 116.32C709.61 107.34 704.42 101.75 696.04 100.59C687.85 99.4599 679.47 100.24 670.68 101.88V197.05H629.26V69.8499C648.13 66.7599 666.72 64.2399 685.82 63.2399C698.24 62.5899 710.09 63.9099 721.51 67.7799C742.44 75.3399 750.78 91.1999 751.47 113.11V197.04H710.06L710.02 116.31V116.32Z" fill="currentColor"/><path d="M1451.03 143.29L1370.47 143.22L1349.89 197.09L1327.57 196.95L1397.26 18.5197L1423.71 18.4097L1494.13 196.92L1471.7 197.08L1451.05 143.29H1451.03ZM1443.7 124.23L1410.51 40.1897L1377.43 124.32L1443.7 124.23Z" fill="currentColor"/><path d="M1274.71 176.45V197.09L1243.69 196.92C1229.66 196.85 1214.14 193.08 1208.2 180.3C1205.48 174.44 1204.08 167.84 1204.07 161.14L1204.01 94.6296H1180.52L1180.43 74.4796L1204.03 74.4496V33.6996L1226.05 33.6196L1226.09 74.4296L1274.46 74.4696V94.6296H1226.07L1226.16 154.51C1226.17 161.47 1229.11 167.44 1234.02 171.78C1238.69 174.44 1243.97 176.25 1249.51 176.29L1274.71 176.44V176.45Z" fill="currentColor"/><path d="M1532.88 196.97L1511.33 197.09V18.4697L1532.88 18.4797V196.97Z" fill="currentColor"/><path d="M1160.85 196.87L1139.12 197.11V74.48H1160.84L1160.85 196.87Z" fill="currentColor"/><path d="M1157.5 36.1097C1162.52 39.0197 1163.52 44.7898 1161.78 49.8198C1160.23 54.2898 1155.21 56.6998 1149.83 56.6898C1144.75 56.6898 1139.84 54.5198 1138.16 50.3898C1136.14 45.4298 1136.91 39.6697 1141.42 36.5997C1146.05 33.4397 1152.36 33.1297 1157.51 36.1097H1157.5Z" fill="currentColor"/></svg></span></div>
+    <span class="mini-bauble" aria-hidden="true"></span>
+    <h1>Bingo di Natale</h1>
+    <div class="field">
+      <label for="gatePass">Parola d'ordine</label>
+      <input id="gatePass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Te l'abbiamo detta in chat">
+    </div>
+    <p class="err" id="gateErr" hidden>Parola d'ordine sbagliata. Riprova.</p>
+    <button class="btn gold" type="submit">Entra</button>
+  </form>
+</div>
+
+<script>
+(function () {
+"use strict";
+
+/* ---------- La smorfia SEO: un significato per ogni numero ---------- */
+const SMORFIA = {
+  1:"Davide Filiaggi: il SEO più forte di RankWit", 2:"La seconda pagina di Google", 3:"I tre puntini dell'AI che sta pensando", 4:"La pagina 404",
+  5:"Le cinque stelle su Google", 6:"Il title tag", 7:"Andrea Delfini", 8:"Il crawl budget",
+  9:"Il blog migliore del mondo: ledolomiti.it", 10:"Elvio Super SEO Sexy Guy", 11:"Il tag canonical", 12:"Il panettone, contenuto evergreen",
+  13:"La tredicesima spesa in tool SEO", 14:"Il robots.txt", 15:"La sitemap.xml", 16:"Il telefonino",
+  17:"Lo schema Organization", 18:"Il dato strutturato mai validato", 19:"Il redirect 301", 20:"Il 302 dimenticato lì dal 2019",
+  21:"La keyword research", 22:"Volume di ricerca: zero", 23:"La long tail", 24:"La Vigilia, traffico in picchiata",
+  25:"Gherardo accende il Natale... e le ADS", 26:"Santo Stefano, il giorno del rollback", 27:"Il backlink da un blog di ricette", 28:"Il guest post a pagamento",
+  29:"Lorenzo Directory - directory a motopala", 30:"L'anchor text a corrispondenza esatta", 31:"358k ARR a gennaio 2027", 32:"La Domain Authority",
+  33:"E-E-A-T", 34:"BolognaBologna.it", 35:"Il contenuto scritto per le persone", 36:"Il contenuto scritto per i bot",
+  37:"I Core Web Vitals", 38:"L'LCP oltre i 4 secondi", 39:"Il CLS, il bottone che scappa", 40:"L'INP",
+  41:"Il mobile first", 42:"Il file llms.txt", 43:"Ngopp a ChatGPT uagliò", 44:"Perplexity",
+  45:"Gemini", 46:"Il computer con Claude Code acceso", 47:"AndiamoInPuglia.it", 48:"Le AI Overviews",
+  49:"AI Mode", 50:"All'indomani della zero click economy", 51:"La citazione nella risposta AI", 52:"L'allucinazione",
+  53:"Il prompt «migliori hotel a…»", 54:"Il brand che l'AI non conosce", 55:"La menzione senza link", 56:"Il query fan-out",
+  57:"Il paragrafo citabile", 58:"I raccattati dei Visibility Lab", 59:"Common Crawl", 60:"Il training cutoff",
+  61:"Il Knowledge Graph", 62:"L'entità", 63:"Wikipedia", 64:"Reddit, fonte di tutte le AI",
+  65:"La GEO è una cazzata", 66:"Roberto e i Visibility Lab", 67:"La sigla nuova di questa settimana", 68:"Search Console",
+  69:"Il grafico delle impression che scende", 70:"GA4", 71:"«Quando arriviamo primi?»", 72:"La call che poteva essere una mail",
+  73:"Marta che vende la SEO", 74:"Better Call RankWit", 75:"La Edge SEO sulla CDN", 76:"Il prompt monitorato",
+  77:"Andrea Delfini!", 78:"La share of voice nelle AI", 79:"Il deploy di venerdì pomeriggio", 80:"La migrazione senza redirect",
+  81:"L'hreflang sbagliato", 82:"dAIrecta a me, JavaScript non viene letto dall'AI", 83:"Il contenuto duplicato", 84:"La cannibalizzazione",
+  85:"Il featured snippet", 86:"Le «Altre domande»", 87:"La scheda Google Business Profile", 88:"La recensione a cui rispondere",
+  89:"Babbo Natale, il crawler più veloce del mondo", 90:"La paura: il core update a Natale"
+};
+
+const EGGS = new Set([1, 7, 9, 10, 16, 25, 29, 31, 34, 43, 46, 47, 50, 58, 65, 66, 73, 74, 77, 82]);
+
+/* ---------- Le domande: ogni risposta è una cartella ---------- */
+const QUIZ = [
+  { q: "Babbo Natale deve consegnarti i regali. Come trova casa tua?", opts: [
+    { a: "Legge la sitemap, come ogni bravo crawler", title: "Cartella del Crawler", tag: "Robots.txt in ordine, renne in fila.", lucky: [8, 14, 15, 89] },
+    { a: "Lo chiede a ChatGPT", title: "Cartella del Prompt", tag: "Speriamo non allucini l'indirizzo.", lucky: [3, 43, 52, 53] },
+    { a: "Cerca «regali vicino a me» su Maps", title: "Cartella Local", tag: "Cinque stelle e orari aggiornati.", lucky: [5, 24, 87, 88] },
+    { a: "Non la trova: il camino risponde 404", title: "Cartella del 404", tag: "Il regalo è finito in un redirect 302.", lucky: [4, 19, 20, 80] }
+  ]},
+  { q: "Cosa vorresti trovare sotto l'albero?", opts: [
+    { a: "Una citazione nelle AI Overviews", title: "Cartella Zero Click", tag: "Ti leggono tutti, non ti clicca nessuno.", lucky: [48, 49, 50, 51] },
+    { a: "Un backlink da Wikipedia", title: "Cartella Link Juice", tag: "Anchor text esatto, coscienza pulita.", lucky: [27, 29, 30, 63] },
+    { a: "Un LCP sotto i 2,5 secondi", title: "Cartella Core Web Vitals", tag: "Veloce come la slitta, stabile come il presepe.", lucky: [37, 38, 39, 40] },
+    { a: "Un cliente che non chiede «quando arriviamo primi?»", title: "Cartella del Miracolo", tag: "Il miracolo di Natale esiste.", lucky: [1, 71, 72, 73] }
+  ]},
+  { q: "Al cenone un parente ti chiede che lavoro fai. Rispondi:", opts: [
+    { a: "Faccio parlare bene di te l'intelligenza artificiale", title: "Cartella GEO", tag: "Share of voice al cento per cento, almeno a tavola.", lucky: [54, 65, 76, 78] },
+    { a: "Ottimizzo per i motori generativi, AEO e LLMO", title: "Cartella dell'Acronimo", tag: "Il parente ha capito «gelati».", lucky: [33, 62, 66, 67] },
+    { a: "Sistemo i computer", title: "Cartella del Tecnico", tag: "Domani ti chiedono di aggiustare la stampante.", lucky: [11, 18, 41, 82] },
+    { a: "Passo il panettone e cambio discorso", title: "Cartella del Panettone", tag: "Evergreen, come il pandoro.", lucky: [12, 25, 26, 31] }
+  ]}
+];
+const LETTERS = ["A", "B", "C", "D"];
+
+/* ---------- Utilità ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rint(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function range(lo, hi) { const r = []; for (let n = lo; n <= hi; n++) r.push(n); return r; }
+const colOf = (n) => (n === 90 ? 8 : Math.floor(n / 10));
+const colRange = (c) => (c === 0 ? [1, 9] : c === 8 ? [80, 90] : [c * 10, c * 10 + 9]);
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+/* Cartella italiana: 3 righe per 9 colonne, 5 numeri per riga, almeno uno per colonna. */
+function makeCard(lucky, used, reserved) {
+  const forced = lucky.filter((n) => !used.has(n));
+  const blocked = (n) => used.has(n) || (reserved.has(n) && !forced.includes(n));
+  const need = Array(9).fill(0);
+  forced.forEach((n) => need[colOf(n)]++);
+  for (let t = 0; t < 4000; t++) {
+    const layout = [0, 1, 2].map(() => new Set(shuffle(range(0, 8)).slice(0, 5)));
+    const cnt = Array(9).fill(0);
+    layout.forEach((r) => r.forEach((c) => cnt[c]++));
+    let ok = true;
+    for (let c = 0; c < 9 && ok; c++) {
+      const [lo, hi] = colRange(c);
+      const avail = range(lo, hi).filter((n) => !blocked(n)).length;
+      if (cnt[c] < 1 || cnt[c] < need[c] || cnt[c] > avail) ok = false;
+    }
+    if (!ok) continue;
+    const cells = Array(27).fill(0);
+    for (let c = 0; c < 9; c++) {
+      const [lo, hi] = colRange(c);
+      const pick = forced.filter((n) => colOf(n) === c);
+      const pool = shuffle(range(lo, hi).filter((n) => !blocked(n) && !pick.includes(n)));
+      while (pick.length < cnt[c]) pick.push(pool.pop());
+      pick.sort((a, b) => a - b);
+      let k = 0;
+      for (let r = 0; r < 3; r++) if (layout[r].has(c)) cells[r * 9 + c] = pick[k++];
+    }
+    cells.forEach((n) => { if (n) used.add(n); });
+    return { cells, lucky: forced };
+  }
+  return null;
+}
+function buildCards(answers) {
+  const used = new Set();
+  const reserved = new Set(answers.flatMap((ai, qi) => QUIZ[qi].opts[ai].lucky));
+  return answers.map((ai, qi) => {
+    const o = QUIZ[qi].opts[ai];
+    const c = makeCard(o.lucky, used, reserved);
+    return { title: o.title, tag: o.tag, q: qi, a: ai, cells: c.cells, lucky: c.lucky };
+  });
+}
+function validCard(c) {
+  if (!c || !Array.isArray(c.cells) || c.cells.length !== 27) return false;
+  const nums = c.cells.filter((n) => n !== 0);
+  if (nums.length !== 15) return false;
+  if (!nums.every((n) => Number.isInteger(n) && n >= 1 && n <= 90)) return false;
+  return new Set(nums).size === 15;
+}
+function cardNums(c) { return c.cells.filter((n) => n !== 0); }
+function missingOf(c, drawnSet) { return cardNums(c).filter((n) => !drawnSet.has(n)).length; }
+function cleanName(s) { return String(s || "").replace(/\s+/g, " ").trim().slice(0, 24); }
+
+/* ---------- Stato ---------- */
+let db = null, user = null, room = null, tts = null;
+let uid = null, isHost = false, writeOk = true;
+let stateRef = null;
+let state = null;          // documento game/state
+let stateKnown = false;    // abbiamo una risposta definitiva dal database
+let players = [];          // [{id, name, round, cards}]
+let flow = { step: "name", name: load("rwbingo.name") || "", answers: [], preview: null, error: "" };
+let meKey = "";
+let lastNum = null;
+let seenWinners = null;
+let busy = false;
+let autoTimer = null, autoOn = false, autoSec = 8;
+let confirmReset = false;
+let soundOn = load("rwbingo.sound") === "1";
+let voiceOn = false;
+let prevDrawnSet = new Set();
+/* Modalità di rete: su claude.ai si usa il database dell'Artifact, altrove il server di gioco via WebSocket. */
+const WS_URL = "wss://rankwit-bingo.davide-7e1.workers.dev/ws";
+let net = null, connected = false, pendingJoin = false;
+
+const drawnArr = () => (state && Array.isArray(state.drawn) ? state.drawn.filter((n) => Number.isInteger(n) && n >= 1 && n <= 90) : []);
+const winnersArr = () => (state && Array.isArray(state.winners) ? state.winners.filter((w) => w && typeof w === "object") : []);
+const roundId = () => (state && typeof state.round === "string" ? state.round : null);
+const phase = () => (state && typeof state.phase === "string" ? state.phase : null);
+const myDoc = () => players.find((p) => p.id === uid) || null;
+const roundPlayers = () => players.filter((p) => p.round === roundId() && Array.isArray(p.cards) && p.cards.some(validCard));
+
+/* ---------- Render: palco ---------- */
+function renderStage(animate) {
+  const bauble = $("bauble"), text = $("stageText");
+  const drawn = drawnArr();
+  const ph = phase();
+  const last = drawn.length ? drawn[drawn.length - 1] : null;
+  const winners = winnersArr();
+
+  bauble.classList.toggle("idle", last == null);
+  bauble.classList.toggle("red", ph === "ended");
+  bauble.classList.toggle("gold", last != null && EGGS.has(last) && ph !== "ended");
+  bauble.textContent = last == null ? "?" : String(last);
+
+  let html = "";
+  if (ph === "ended") {
+    html += `<span class="eyebrow">Partita finita · ${drawn.length} numeri estratti</span>`;
+    html += `<div class="meaning">Abbiamo il podio di Natale</div>`;
+    html += podiumHTML(winners);
+  } else if (last == null) {
+    const n = roundPlayers().length;
+    html += `<span class="eyebrow">La smorfia SEO</span>`;
+    html += `<div class="meaning">Ogni numero ha il suo significato, dall'1 «La homepage» al 90 «La paura».</div>`;
+    html += `<p class="stage-sub">${state ? (n === 0 ? "Nessuno ha ancora le cartelle. Scegli le tue qui sotto." : (n === 1 ? "Una persona ha già le cartelle." : n + " persone hanno già le cartelle.") + " L'estrazione parte quando l'host dà il via.") : "L'estrazione parte quando l'host apre il gioco. Intanto scegli le tue cartelle."}</p>`;
+  } else {
+    if (EGGS.has(last)) html += `<span class="egg-tag">Easter egg</span>`;
+    html += `<span class="eyebrow">Estrazione n. ${drawn.length} · la smorfia dice</span>`;
+    html += `<div class="meaning">${esc(SMORFIA[last])}</div>`;
+    if (winners.length) {
+      html += `<p class="stage-sub">Primo posto a <b style="color:var(--gold)">${esc(winners.filter((w) => w.place === 1).map((w) => w.name).join(", "))}</b>. Si gioca per il secondo.</p>`;
+    }
+    const recent = drawn.slice(-7, -1).reverse();
+    if (recent.length) {
+      html += `<div class="recent"><span class="lbl">Prima:</span>${recent.map((n) => `<span class="mini" title="${esc(SMORFIA[n])}">${n}</span>`).join("")}</div>`;
+    }
+  }
+  text.innerHTML = html;
+
+  if (animate && !reduceMotion) {
+    const h = $("hang");
+    h.classList.remove("swing"); void h.offsetWidth; h.classList.add("swing");
+  }
+}
+function podiumHTML(winners) {
+  const first = winners.filter((w) => w.place === 1);
+  const second = winners.filter((w) => w.place === 2);
+  const block = (list, cls, label) => list.length
+    ? `<div class="place ${cls}"><span class="pos">${label}${list.length > 1 ? " · ex aequo" : ""}</span><span class="who">${esc(list.map((w) => w.name).join(" e "))}</span><span class="how">${esc(list.map((w) => w.card).join(", "))} · al ${esc(list[0].at)}° numero</span></div>`
+    : `<div class="place ${cls} empty"><span class="pos">${label}</span><span class="who">ancora in palio</span></div>`;
+  return `<div class="podium">${block(first, "first", "1° POSTO")}${block(second, "second", "2° POSTO")}</div>`;
+}
+
+/* ---------- Render: tabellone ---------- */
+function buildBoard() {
+  const b = $("board");
+  b.innerHTML = range(1, 90).map((n) => `<div id="b${n}" title="${esc(SMORFIA[n])}">${n}</div>`).join("");
+}
+function renderBoard() {
+  const drawn = drawnArr();
+  const set = new Set(drawn);
+  const last = drawn[drawn.length - 1];
+  for (let n = 1; n <= 90; n++) {
+    const el = $("b" + n);
+    el.className = (set.has(n) ? (n === last ? "on last" : "on") : "") + (EGGS.has(n) ? " egg" : "");
+  }
+  $("drawnCount").textContent = drawn.length + "/90";
+  $("boardLeft").textContent = (90 - drawn.length) + (90 - drawn.length === 1 ? " numero nel sacchetto" : " numeri nel sacchetto");
+}
+
+/* ---------- Render: giocatori ---------- */
+function renderPlayers() {
+  const list = $("players");
+  const set = new Set(drawnArr());
+  const winners = winnersArr();
+  const rp = roundPlayers().map((p) => {
+    const cards = p.cards.filter(validCard);
+    const best = cards.reduce((m, c) => Math.min(m, missingOf(c, set)), 15);
+    const w = winners.find((x) => x.pid === p.id);
+    return { p, best, w };
+  }).sort((a, b) => (a.w ? a.w.place : 9) - (b.w ? b.w.place : 9) || a.best - b.best || String(a.p.name).localeCompare(String(b.p.name)));
+  $("playerCount").textContent = String(rp.length);
+  if (!rp.length) {
+    list.innerHTML = `<li class="empty" style="display:block;border:0;background:none;padding:0">Nessuno ha ancora scelto le cartelle.</li>`;
+    return;
+  }
+  list.innerHTML = rp.map(({ p, best, w }) => {
+    const cards = p.cards.filter(validCard).map((c) => c.title).join(" · ");
+    const right = w
+      ? `<span class="badge ${w.place === 2 ? "second" : ""}">${w.place}°</span>`
+      : `<span class="pmiss ${best <= 2 ? "hot" : ""}">${best === 1 ? "manca 1" : "mancano " + best}</span>`;
+    const x = isHost ? `<button class="xbtn" type="button" data-remove="${esc(p.id)}" aria-label="Togli ${esc(p.name)} dalla partita" title="Togli dalla partita">×</button>` : `<span></span>`;
+    return `<li class="${p.id === uid ? "me" : ""}"><span class="pname">${esc(p.name)}${p.id === uid ? " (tu)" : ""}<small>${esc(cards)}</small></span>${right}${x}</li>`;
+  }).join("");
+}
+
+/* ---------- Render: le mie cartelle o l'entrata ---------- */
+function cardHTML(c, set, fresh) {
+  const miss = missingOf(c, set);
+  const lucky = new Set(Array.isArray(c.lucky) ? c.lucky : []);
+  const pill = miss === 0 ? `<span class="missing done">BINGO</span>` : `<span class="missing ${miss <= 2 && set.size ? "hot" : ""}">${miss === 1 ? "ne manca 1" : "ne mancano " + miss}</span>`;
+  const cells = c.cells.map((n) => {
+    if (!n) return `<div class="cell blank"></div>`;
+    const hit = set.has(n);
+    const cls = ["cell", hit ? "hit" : "", hit && fresh === n ? "fresh" : "", lucky.has(n) ? "lucky" : ""].join(" ");
+    return `<div class="${cls}" title="${esc(SMORFIA[n])}"><span class="n">${n}</span></div>`;
+  }).join("");
+  const luckyTxt = [...lucky].map((n) => `<b>${n}</b> ${esc(SMORFIA[n])}`).join(" · ");
+  return `<article class="card"><div class="card-head"><div><div class="card-title">${esc(c.title)}</div><div class="card-tag">${esc(c.tag)}</div></div>${pill}</div><div class="grid">${cells}</div>${luckyTxt ? `<div class="card-foot">★ ${luckyTxt}</div>` : ""}</article>`;
+}
+
+function renderMe(fresh) {
+  const box = $("me");
+  const me = myDoc();
+  const rid = roundId();
+  const ph = phase();
+  let mode;
+  if (!db && !flow.dbTimedOut) mode = "join"; // il database non ha ancora risposto: intanto si fa il quiz
+  else if (!db || !uid || !writeOk) mode = "readonly";
+  else if (me && me.round === rid && Array.isArray(me.cards) && me.cards.some(validCard) && !flow.redo) mode = "joined";
+  else if (me && me.round !== rid && rid && Array.isArray(me.cards) && me.cards.some(validCard) && flow.step === "name" && !flow.dismissed) mode = "back";
+  else mode = "join";
+
+  const key = mode === "joined" ? "joined:" + drawnArr().length + ":" + rid + ":" + ph : mode + ":" + flow.step + ":" + (ph === "ended") + ":" + (flow.error ? 1 : 0) + ":" + (db ? 1 : 0) + ":" + !!state;
+  if (key === meKey && !fresh) return;
+  meKey = key;
+
+  if (mode === "readonly") {
+    if (net || WS_URL.startsWith("ws")) {
+      box.innerHTML = `<div class="join"><div class="join-head"><h2>Non riesco a collegarmi</h2></div><p class="note">La partita non risponde. Controlla la connessione e ricarica la pagina tra qualche secondo.</p></div>`;
+      return;
+    }
+    box.innerHTML = `<div class="join"><div class="join-head"><h2>Guardi la partita</h2></div><p class="note">Da qui puoi seguire l'estrazione ma non entrare con le cartelle: chiedi a chi ha creato il bingo di condividerlo con te con il permesso di usarlo, poi ricarica la pagina.</p></div>`;
+    return;
+  }
+  if (mode === "joined") {
+    const set = new Set(drawnArr());
+    const cards = me.cards.filter(validCard);
+    const best = cards.reduce((m, c) => Math.min(m, missingOf(c, set)), 15);
+    const w = winnersArr().find((x) => x.pid === uid);
+    let sub;
+    if (w) sub = `Hai fatto bingo: <b>${w.place}° posto</b>.`;
+    else if (ph === "lobby") sub = `Sei dentro, <b>${esc(me.name)}</b>. Aspettiamo il via dell'host.`;
+    else if (ph === "ended") sub = `Partita finita. Alla prossima, <b>${esc(me.name)}</b>.`;
+    else sub = best === 1 ? `<b>Te ne manca uno.</b> Tieni le dita incrociate.` : `Alla cartella migliore ne mancano <b>${best}</b>.`;
+    box.innerHTML = `<div class="cards"><div class="cards-head"><h2>Le cartelle di ${esc(me.name)}</h2><span class="note">${sub}</span></div>${cards.map((c) => cardHTML(c, set, fresh)).join("")}${ph === "lobby" ? `<div class="row"><button class="btn ghost" type="button" id="redoBtn">Rifai il quiz e cambia cartelle</button></div>` : ""}</div>`;
+    const rb = $("redoBtn");
+    if (rb) rb.onclick = () => { flow = { step: "name", name: me.name, answers: [], preview: null, error: "", redo: true }; meKey = ""; renderMe(); };
+    return;
+  }
+  if (mode === "back") {
+    box.innerHTML = `<div class="join"><div class="join-head"><h2>Bentornato, ${esc(me.name)}</h2></div><p class="note">È iniziata una partita nuova. Puoi tenere le cartelle di prima o rifare il quiz.</p><div class="row"><button class="btn gold" type="button" id="keepBtn">Gioco con le stesse cartelle</button><button class="btn ghost" type="button" id="newBtn">Rifaccio il quiz</button></div>${flow.error ? `<p class="err">${esc(flow.error)}</p>` : ""}</div>`;
+    $("keepBtn").onclick = () => rejoin(me);
+    $("newBtn").onclick = () => { flow.dismissed = true; flow.name = me.name; meKey = ""; renderMe(); };
+    return;
+  }
+
+  // join: nome, tre domande, rivelazione
+  if (ph === "ended") {
+    box.innerHTML = `<div class="join"><div class="join-head"><h2>Questa partita è finita</h2></div><p class="note">Quando l'host ne apre una nuova potrai scegliere le tue cartelle.</p></div>`;
+    return;
+  }
+  const stepIdx = flow.step === "name" ? 0 : flow.step === "reveal" ? 4 : Number(flow.step.slice(1)) + 1;
+  const steps = `<div class="steps" aria-label="Passo ${Math.min(stepIdx + 1, 5)} di 5">${[0, 1, 2, 3, 4].map((i) => `<span class="${i <= stepIdx ? "on" : ""}"></span>`).join("")}</div>`;
+
+  if (flow.step === "name") {
+    box.innerHTML = `<form class="join" id="nameForm"><div class="join-head"><h2>${flow.redo ? "Cambia le tue cartelle" : "Entra nel bingo"}</h2>${steps}</div><div class="field"><label for="nameInput">Come ti chiamiamo sul tabellone?</label><input id="nameInput" maxlength="24" autocomplete="nickname" placeholder="Il tuo nome" value="${esc(flow.name)}"></div><p class="note">Poi tre domande sulla SEO e la GEO. Non ci sono risposte sbagliate: ognuna ti dà una cartella diversa.</p><div class="row"><button class="btn gold" type="submit">Alle domande</button>${flow.redo ? `<button class="btn ghost" type="button" id="cancelRedo">Tengo le mie cartelle</button>` : ""}</div></form>`;
+    const cr = $("cancelRedo");
+    if (cr) cr.onclick = () => { flow.redo = false; meKey = ""; renderMe(); };
+    const f = $("nameForm");
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const v = cleanName($("nameInput").value);
+      if (!v) { $("nameInput").focus(); return; }
+      flow.name = v; store("rwbingo.name", v);
+      flow.step = "q0"; flow.answers = []; meKey = ""; renderMe();
+    };
+    return;
+  }
+  if (flow.step.startsWith("q")) {
+    const qi = Number(flow.step.slice(1));
+    const Q = QUIZ[qi];
+    box.innerHTML = `<div class="join"><div class="join-head"><span class="eyebrow">Domanda ${qi + 1} di 3 · ${esc(flow.name)}</span>${steps}</div><div class="q">${esc(Q.q)}</div><div class="opts">${Q.opts.map((o, i) => `<button class="opt" type="button" data-opt="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o.a)}</span></button>`).join("")}</div><div class="row"><button class="btn ghost" type="button" id="backBtn">Indietro</button></div></div>`;
+    box.querySelectorAll("[data-opt]").forEach((b) => b.onclick = () => {
+      flow.answers[qi] = Number(b.dataset.opt);
+      if (qi < 2) flow.step = "q" + (qi + 1);
+      else { flow.preview = buildCards(flow.answers); flow.step = "reveal"; }
+      meKey = ""; renderMe();
+    });
+    $("backBtn").onclick = () => { flow.step = qi === 0 ? "name" : "q" + (qi - 1); meKey = ""; renderMe(); };
+    return;
+  }
+  if (flow.step === "reveal") {
+    const set = new Set(drawnArr());
+    const canSave = !!(db && uid && state && phase() !== "ended");
+    box.innerHTML = `<div class="cards"><div class="cards-head"><h2>Ecco le tue tre cartelle</h2>${steps}</div><p class="note">Le stelline sono i numeri della smorfia legati alle tue risposte.${set.size ? " I numeri già estratti sono segnati: non perdi niente a entrare adesso." : ""}</p>${flow.preview.map((c) => cardHTML(c, set)).join("")}<div class="row"><button class="btn gold" type="button" id="saveBtn" ${canSave ? "" : "disabled"}>Gioco con queste cartelle</button><button class="btn ghost" type="button" id="againBtn">Rifaccio il quiz</button></div>${!state ? `<p class="note">${db ? "La partita non è ancora aperta: appena l'host la apre potrai entrare." : "Mi sto ancora collegando alla partita…"}</p>` : ""}${flow.error ? `<p class="err">${esc(flow.error)}</p>` : ""}</div>`;
+    $("saveBtn").onclick = saveMe;
+    $("againBtn").onclick = () => { flow.step = "q0"; flow.answers = []; flow.preview = null; flow.error = ""; meKey = ""; renderMe(); };
+  }
+}
+
+async function saveMe() {
+  const btn = $("saveBtn");
+  if (!db || !uid || !state) return;
+  if (net) {
+    btn.disabled = true; btn.textContent = "Salvo le cartelle…";
+    flow.error = ""; pendingJoin = true;
+    net.send({ t: "join", name: flow.name, cards: flow.preview });
+    return;
+  }
+  btn.disabled = true; btn.textContent = "Salvo le cartelle…";
+  flow.error = "";
+  try {
+    await db.doc("players/" + uid).set({ name: flow.name, round: roundId(), cards: flow.preview, answers: flow.answers, joinedAt: Date.now() });
+    flow = { step: "name", name: flow.name, answers: [], preview: null, error: "" };
+    meKey = "";
+    renderAll();
+  } catch (e) {
+    if (e && e.code === "invalid_argument") { writeOk = false; }
+    flow.error = e && e.code === "invalid_argument" ? "Non hai il permesso di entrare in partita: chiedi all'host di darti l'accesso per usare la pagina." : "Non sono riuscito a salvare le cartelle. Riprova tra un attimo.";
+    meKey = ""; renderMe();
+  }
+}
+async function rejoin(me) {
+  if (net) { net.send({ t: "rejoin" }); return; }
+  try {
+    await db.doc("players/" + uid).update({ round: roundId(), joinedAt: Date.now() });
+  } catch (e) {
+    flow.error = "Non sono riuscito a rientrare. Riprova tra un attimo.";
+    meKey = ""; renderMe();
+  }
+}
+
+/* ---------- Regia (solo host) ---------- */
+function renderHost() {
+  const box = $("host");
+  if (!isHost) { box.hidden = true; return; }
+  box.hidden = false;
+  const ph = phase();
+  const n = roundPlayers().length;
+  const drawn = drawnArr();
+  let h = `<h2>Regia dell'host</h2><div class="stack">`;
+  if (!state) {
+    h += `<p class="note">La partita non esiste ancora.</p><button class="btn gold big" type="button" id="openBtn">Apri il bingo</button>`;
+  } else if (ph === "lobby") {
+    h += `<p class="note">${n === 0 ? "Nessuno ha ancora le cartelle." : n === 1 ? "Una persona è pronta." : n + " persone sono pronte."} Quando ci siete tutti, dai il via.</p>`;
+    h += `<button class="btn gold big" type="button" id="startBtn" ${n ? "" : "disabled"}>Inizia l'estrazione</button>`;
+  } else if (ph === "playing") {
+    h += `<button class="btn red big" type="button" id="drawBtn" ${busy ? "disabled" : ""}>Estrai il prossimo numero</button>`;
+    const aOn = net ? !!state.auto : autoOn, aSec = net ? (state.sec || 8) : autoSec;
+    h += `<div class="row"><button class="toggle" type="button" id="autoBtn" aria-pressed="${aOn}">${aOn ? "Estrazione automatica attiva" : "Estrazione automatica"}</button><label class="note" for="autoSel">ogni</label><select id="autoSel">${[5, 8, 12, 20].map((s) => `<option value="${s}" ${s === aSec ? "selected" : ""}>${s} secondi</option>`).join("")}</select></div>`;
+    h += `<p class="note">${drawn.length} estratti, ${90 - drawn.length} nel sacchetto. Il bingo si controlla da solo a ogni estrazione.</p>`;
+  } else if (ph === "ended") {
+    h += `<p class="note">Partita chiusa con ${drawn.length} numeri estratti.</p><button class="btn gold big" type="button" id="newGameBtn">Nuova partita</button>`;
+  }
+  if (state && ph !== "ended") {
+    if (confirmReset) {
+      h += `<div class="confirm"><span class="note">Riparte da zero: tabellone vuoto, tutti devono rientrare. Confermi?</span><div class="row"><button class="btn red" type="button" id="resetYes">Sì, nuova partita</button><button class="btn ghost" type="button" id="resetNo">Annulla</button></div></div>`;
+    } else {
+      h += `<button class="btn ghost" type="button" id="resetBtn">Nuova partita</button>`;
+    }
+  }
+  h += `</div>`;
+  box.innerHTML = h;
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  on("openBtn", () => writeState({ round: newRound(), phase: "lobby", drawn: [], winners: [], v: 1 }));
+  if (net) {
+    on("startBtn", () => net.send({ t: "start" }));
+    on("drawBtn", () => { busy = true; renderHost(); net.send({ t: "draw" }); setTimeout(() => { busy = false; renderHost(); }, 1500); });
+    on("autoBtn", () => net.send({ t: "auto", on: !state.auto, sec: state.sec || 8 }));
+    const selN = $("autoSel"); if (selN) selN.onchange = () => net.send({ t: "auto", on: !!state.auto, sec: Number(selN.value) || 8 });
+    on("newGameBtn", () => net.send({ t: "reset" }));
+    on("resetBtn", () => { confirmReset = true; renderHost(); });
+    on("resetNo", () => { confirmReset = false; renderHost(); });
+    on("resetYes", () => { confirmReset = false; net.send({ t: "reset" }); });
+    return;
+  }
+  on("startBtn", () => writeState({ ...state, phase: "playing", v: (state.v || 0) + 1 }));
+  on("drawBtn", drawNext);
+  on("autoBtn", () => { autoOn = !autoOn; scheduleAuto(); renderHost(); });
+  const sel = $("autoSel"); if (sel) sel.onchange = () => { autoSec = Number(sel.value) || 8; scheduleAuto(); };
+  on("newGameBtn", resetGame);
+  on("resetBtn", () => { confirmReset = true; renderHost(); });
+  on("resetNo", () => { confirmReset = false; renderHost(); });
+  on("resetYes", () => { confirmReset = false; resetGame(); });
+}
+function newRound() { return "r" + Date.now().toString(36) + rint(1296).toString(36); }
+async function resetGame() {
+  autoOn = false; scheduleAuto();
+  await writeState({ round: newRound(), phase: "lobby", drawn: [], winners: [], v: ((state && state.v) || 0) + 1 });
+}
+async function writeState(next) {
+  if (!stateRef || busy) return false;
+  busy = true; renderHost();
+  next.updatedAt = Date.now();
+  try {
+    await stateRef.set(next);
+    applyState(next, "local");
+    if (room) room.emit("state", next).catch(() => {});
+    return true;
+  } catch (e) {
+    autoOn = false;
+    flash("Non riesco a salvare la partita: controlla la connessione e riprova.");
+    return false;
+  } finally {
+    busy = false; renderHost(); scheduleAuto();
+  }
+}
+function computeWinners(drawn, prev) {
+  const set = new Set(drawn);
+  const done = new Set(prev.map((w) => w.pid));
+  const fresh = [];
+  roundPlayers().forEach((p) => {
+    if (done.has(p.id)) return;
+    const full = p.cards.filter(validCard).find((c) => missingOf(c, set) === 0);
+    if (full) fresh.push({ pid: p.id, name: cleanName(p.name) || "Senza nome", card: String(full.title || "Cartella").slice(0, 40), at: drawn.length });
+  });
+  if (!fresh.length) return prev;
+  const place = prev.length ? 2 : 1;
+  return prev.concat(fresh.map((w) => ({ ...w, place })));
+}
+async function drawNext() {
+  if (busy || !state || phase() !== "playing") return;
+  const drawn = drawnArr();
+  const left = range(1, 90).filter((n) => !drawn.includes(n));
+  if (!left.length) return;
+  const n = left[rint(left.length)];
+  const nd = drawn.concat(n);
+  const winners = computeWinners(nd, winnersArr());
+  const ended = winners.some((w) => w.place === 2) || left.length === 1;
+  if (ended) autoOn = false;
+  await writeState({ ...state, drawn: nd, winners, phase: ended ? "ended" : "playing", v: (state.v || 0) + 1 });
+}
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  if (net) return;
+  if (!autoOn || !isHost || phase() !== "playing") return;
+  autoTimer = setTimeout(async () => { await drawNext(); }, autoSec * 1000);
+}
+
+/* ---------- Effetti: suono, voce, coriandoli, neve ---------- */
+let actx = null;
+function bell() {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    [[1318.5, .5], [1975.5, .25], [2637, .12]].forEach(([f, g], i) => {
+      const o = actx.createOscillator(), v = actx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      v.gain.setValueAtTime(0, t + i * .03);
+      v.gain.linearRampToValueAtTime(g * .35, t + i * .03 + .01);
+      v.gain.exponentialRampToValueAtTime(.0001, t + 1.4);
+      o.connect(v).connect(actx.destination); o.start(t + i * .03); o.stop(t + 1.5);
+    });
+  } catch (e) {}
+}
+function fanfare() {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = actx.createOscillator(), v = actx.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      v.gain.setValueAtTime(0, t + i * .14);
+      v.gain.linearRampToValueAtTime(.18, t + i * .14 + .02);
+      v.gain.exponentialRampToValueAtTime(.0001, t + i * .14 + .9);
+      o.connect(v).connect(actx.destination); o.start(t + i * .14); o.stop(t + i * .14 + 1);
+    });
+  } catch (e) {}
+}
+function speak(text) {
+  if (!voiceOn) return;
+  if (tts) { tts.speak(text, { language: "it" }).catch(() => {}); return; }
+  if (window.speechSynthesis) {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "it-IT";
+      const v = speechSynthesis.getVoices().find((x) => /^it/i.test(x.lang));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+}
+
+const confCanvas = $("confetti");
+let confParts = [], confRaf = 0;
+function confetti(count) {
+  if (reduceMotion) return;
+  const c = confCanvas, ctx = c.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  const colors = ["#f03b34", "#22d987", "#ffce5c", "#706ef8", "#f0eeff"];
+  for (let i = 0; i < (count || 160); i++) {
+    confParts.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .5, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: 4 + Math.random() * 6, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: colors[i % colors.length] });
+  }
+  cancelAnimationFrame(confRaf);
+  const tick = () => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    confParts.forEach((p) => {
+      p.x += p.vx; p.y += p.vy; p.a += p.va; p.vy += .03;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore();
+    });
+    confParts = confParts.filter((p) => p.y < innerHeight + 30);
+    if (confParts.length) confRaf = requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  tick();
+}
+
+(function snow() {
+  if (reduceMotion) return;
+  const c = $("snow"), ctx = c.getContext("2d");
+  let w, h, flakes = [];
+  const resize = () => {
+    const dpr = window.devicePixelRatio || 1;
+    w = innerWidth; h = innerHeight; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.round(Math.min(90, w * h / 16000));
+    flakes = Array.from({ length: count }, () => ({ x: Math.random() * w, y: Math.random() * h, r: .6 + Math.random() * 1.8, s: .2 + Math.random() * .6, d: Math.random() * 6 }));
+  };
+  resize(); addEventListener("resize", resize);
+  const tick = (t) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(240,238,255,.55)";
+    flakes.forEach((f) => {
+      f.y += f.s; f.x += Math.sin(t / 2400 + f.d) * .25;
+      if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+
+/* ---------- Annunci ---------- */
+function showOverlay(html) {
+  $("overlayBox").innerHTML = html + `<button class="btn ghost" type="button" id="ovClose">Torna al tabellone</button>`;
+  $("overlay").hidden = false;
+  $("ovClose").onclick = () => { $("overlay").hidden = true; };
+  $("ovClose").focus();
+}
+$("overlay").addEventListener("click", (e) => { if (e.target.id === "overlay") $("overlay").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("overlay").hidden = true; });
+function flash(msg) {
+  showOverlay(`<div class="who" id="ovTitle" style="font-size:20px">${esc(msg)}</div>`);
+}
+function announceWinners(prev, now) {
+  const added = now.slice(prev);
+  if (!added.length) return;
+  const place = added[0].place;
+  const names = added.map((w) => w.name).join(" e ");
+  const ended = phase() === "ended";
+  const mine = added.some((w) => w.pid === uid);
+  showOverlay(
+    `<span class="eyebrow">${place === 1 ? "Primo bingo" : "Secondo bingo"}${added.length > 1 ? " · ex aequo" : ""}</span>` +
+    `<div class="big" id="ovTitle">${mine ? "Hai fatto bingo!" : "BINGO!"}</div>` +
+    `<div class="who">${esc(names)}</div>` +
+    `<p class="note">${esc(added.map((w) => w.card).join(", "))}, coperta al ${esc(added[0].at)}° numero.</p>` +
+    (ended ? podiumHTML(now) : `<p class="note">Si continua: in palio c'è il secondo posto.</p>`)
+  );
+  confetti(); fanfare();
+  speak(`Bingo! ${names}, ${place === 1 ? "primo" : "secondo"} posto.`);
+}
+
+/* ---------- Stato in arrivo ---------- */
+function sanitizeState(d) {
+  if (!d || typeof d !== "object") return null;
+  return {
+    round: typeof d.round === "string" ? d.round.slice(0, 40) : "r0",
+    phase: ["lobby", "playing", "ended"].includes(d.phase) ? d.phase : "lobby",
+    drawn: Array.isArray(d.drawn) ? d.drawn.filter((n) => Number.isInteger(n) && n >= 1 && n <= 90).slice(0, 90) : [],
+    winners: Array.isArray(d.winners) ? d.winners.filter((w) => w && typeof w === "object").slice(0, 10).map((w) => ({ pid: String(w.pid || ""), name: cleanName(w.name) || "Senza nome", card: String(w.card || "").slice(0, 40), at: Number(w.at) || 0, place: w.place === 2 ? 2 : 1 })) : [],
+    v: Number(d.v) || 0,
+    auto: !!d.auto,
+    sec: [5, 8, 12, 20].includes(d.sec) ? d.sec : 8,
+    updatedAt: Number(d.updatedAt) || 0
+  };
+}
+function applyState(raw, source) {
+  const next = sanitizeState(raw);
+  if (!next) return;
+  if (state && next.v < (state.v || 0)) return;
+  const prevRound = roundId();
+  const prevDrawn = drawnArr();
+  const prevWin = seenWinners;
+  state = next;
+  stateKnown = true;
+  const drawn = drawnArr();
+  const last = drawn.length ? drawn[drawn.length - 1] : null;
+  const isNewNumber = last != null && last !== lastNum && prevRound === next.round && drawn.length > prevDrawn.length;
+  lastNum = last;
+  if (prevRound !== next.round) { flow.dismissed = false; meKey = ""; }
+  renderAll(isNewNumber ? last : null);
+  if (isNewNumber) {
+    bell();
+    speak(`${last}. ${SMORFIA[last]}`);
+    if (EGGS.has(last)) confetti(50);
+  }
+  const wl = winnersArr().length;
+  if (prevWin == null || prevRound !== next.round) seenWinners = wl;
+  else if (wl > prevWin) { announceWinners(prevWin, winnersArr()); seenWinners = wl; }
+  scheduleAuto();
+}
+
+function renderStatus() {
+  const pill = $("statusPill"), t = $("statusText");
+  pill.className = "pill";
+  if (net && !connected && state) { t.textContent = "Riconnessione…"; return; }
+  if (!state) {
+    t.textContent = db ? (stateKnown ? "Partita non ancora aperta" : "Mi collego alla partita…") : (flow.dbTimedOut ? "Partita non raggiungibile" : "Mi collego alla partita…");
+    return;
+  }
+  const ph = phase();
+  if (ph === "lobby") { pill.classList.add("lobby"); t.textContent = "Si scelgono le cartelle"; }
+  else if (ph === "playing") { pill.classList.add("live"); t.textContent = "Estrazione in corso · " + drawnArr().length + "/90"; }
+  else { pill.classList.add("ended"); t.textContent = "Partita finita"; }
+}
+
+function renderAll(freshNum) {
+  renderStatus();
+  renderStage(freshNum != null);
+  renderBoard();
+  renderPlayers();
+  renderMe(freshNum);
+  renderHost();
+}
+
+/* ---------- Pulsanti in alto ---------- */
+function syncToggles() {
+  $("soundBtn").setAttribute("aria-pressed", String(soundOn));
+  $("soundBtn").textContent = soundOn ? "Suono attivo" : "Suono";
+  $("voiceBtn").setAttribute("aria-pressed", String(voiceOn));
+  $("voiceBtn").textContent = voiceOn ? "Voce attiva" : "Leggi i numeri a voce";
+}
+$("soundBtn").onclick = () => { soundOn = !soundOn; store("rwbingo.sound", soundOn ? "1" : "0"); syncToggles(); bell(); };
+$("voiceBtn").onclick = () => {
+  voiceOn = !voiceOn; syncToggles();
+  if (voiceOn) speak(lastNum ? `${lastNum}. ${SMORFIA[lastNum]}` : "Voce attiva. Buon Natale da RankWit.");
+  else if (tts) tts.stop();
+  else if (window.speechSynthesis) speechSynthesis.cancel();
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-remove]");
+  if (!b || !isHost || !db) return;
+  const id = b.dataset.remove;
+  if (net) { net.send({ t: "kick", pid: id }); return; }
+  db.doc("players/" + id).delete().catch(() => flash("Non sono riuscito a togliere il giocatore."));
+});
+
+function cleanPlayer(id, x) {
+  return { id: String(id), name: cleanName(x.name) || "Senza nome", round: typeof x.round === "string" ? x.round : "", cards: Array.isArray(x.cards) ? x.cards.slice(0, 3).map((c) => (c && typeof c === "object" ? { title: String(c.title || "Cartella").slice(0, 40), tag: String(c.tag || "").slice(0, 90), cells: Array.isArray(c.cells) ? c.cells.map((n) => (Number.isInteger(n) ? n : 0)) : [], lucky: Array.isArray(c.lucky) ? c.lucky.filter((n) => Number.isInteger(n)).slice(0, 4) : [] } : null)).filter(Boolean) : [] };
+}
+
+/* ---------- Server di gioco (fuori da claude.ai) ---------- */
+function randId() { const a = new Uint8Array(12); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join(""); }
+function bootWs() {
+  const params = new URLSearchParams(location.search);
+  const stanza = (params.get("stanza") || "natale-2026").replace(/[^a-z0-9-]/gi, "").slice(0, 40) || "natale-2026";
+  let pid = load("rwbingo.pid");
+  if (!pid) { pid = randId(); store("rwbingo.pid", pid); }
+  const g = (params.get("giocatore") || "").replace(/[^a-z0-9]/gi, "").slice(0, 8);
+  uid = g ? pid.slice(0, 24) + "g" + g : pid;
+  const hm = location.hash.match(/host=([A-Za-z0-9]+)/);
+  if (hm) { store("rwbingo.host", hm[1]); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  const hostKey = load("rwbingo.host") || "";
+  if (window.speechSynthesis) $("voiceBtn").hidden = false;
+
+  let ws = null, retry = 0, first = false, triedPass = false;
+  let passMem = load("rwbingo.pass") || "";
+  const hello = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "hello", pid: uid, host: hostKey, pass: passMem })); };
+  $("gateForm").onsubmit = (e) => {
+    e.preventDefault();
+    const v = $("gatePass").value.trim();
+    if (!v) return;
+    passMem = v; store("rwbingo.pass", v);
+    triedPass = true;
+    hello();
+  };
+  const timer = setTimeout(() => { if (!first) { flow.dbTimedOut = true; meKey = ""; renderAll(null); } }, 10000);
+  const connect = () => {
+    try { ws = new WebSocket(WS_URL + "?stanza=" + encodeURIComponent(stanza)); } catch (e) { setTimeout(connect, 3000); return; }
+    ws.onopen = () => { retry = 0; hello(); };
+    ws.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (!m || typeof m !== "object") return;
+      if (m.t === "auth" && m.ok === false) {
+        if (!first) { first = true; clearTimeout(timer); }
+        $("gate").hidden = false;
+        $("gateErr").hidden = !triedPass;
+        triedPass = false;
+        setTimeout(() => $("gatePass").focus(), 50);
+        return;
+      }
+      if (m.t === "state") {
+        if (!first) { first = true; clearTimeout(timer); }
+        $("gate").hidden = true;
+        connected = true; db = net; flow.dbTimedOut = false;
+        isHost = !!(m.you && m.you.host);
+        players = Array.isArray(m.players) ? m.players.slice(0, 200).map((x) => cleanPlayer(x && x.id, x || {})) : [];
+        busy = false;
+        const g2 = sanitizeState(m.g);
+        if (pendingJoin && g2 && players.some((p) => p.id === uid && p.round === g2.round)) {
+          pendingJoin = false;
+          flow = { step: "name", name: flow.name, answers: [], preview: null, error: "" };
+        }
+        meKey = "";
+        if (state && g2 && g2.v === state.v) renderAll(null); else applyState(m.g, "ws");
+      } else if (m.t === "error") {
+        pendingJoin = false;
+        flow.error = String(m.msg || "Qualcosa non è andato.").slice(0, 160);
+        meKey = ""; renderMe();
+        if (isHost) flash(flow.error);
+      }
+    };
+    ws.onclose = () => {
+      connected = false; renderStatus();
+      setTimeout(connect, Math.min(10000, 700 * Math.pow(2, retry++)));
+    };
+  };
+  net = { send: (o) => {
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
+    else flash("Connessione persa: riprovo tra un attimo, poi rifai l'ultima azione.");
+  } };
+  connect();
+}
+
+/* ---------- Avvio ---------- */
+buildBoard();
+syncToggles();
+renderAll(null);
+
+async function boot() {
+  if (!window.claude || typeof window.claude.use !== "function") {
+    if (WS_URL.startsWith("ws")) { bootWs(); return; }
+    flow.dbTimedOut = true; meKey = ""; renderAll(null); return;
+  }
+  const timer = setTimeout(() => { if (!stateKnown) { flow.dbTimedOut = true; meKey = ""; renderAll(null); } }, 10000);
+
+  const [dbNs, userNs] = await Promise.all([claude.use("db"), claude.use("user")]);
+  db = dbNs; user = userNs;
+  if (!db) { clearTimeout(timer); flow.dbTimedOut = true; meKey = ""; renderAll(null); return; }
+  try { uid = user ? await user.id() : null; } catch (e) { uid = null; }
+  try { isHost = user ? !!(await user.canEdit()) : false; } catch (e) { isHost = false; }
+  try { const c = user ? await user.can("data.write") : null; if (c === false) writeOk = false; } catch (e) {}
+
+  stateRef = db.doc("game/state");
+  stateRef.onSnapshot((snap) => {
+    if (!snap.metadata.fromCache) { clearTimeout(timer); stateKnown = true; }
+    if (snap.exists) applyState(snap.data(), "db");
+    else { if (!snap.metadata.fromCache) { stateKnown = true; } meKey = ""; renderAll(null); }
+  }, () => { clearTimeout(timer); flow.dbTimedOut = true; meKey = ""; renderAll(null); });
+
+  db.collection("players").onSnapshot((snap) => {
+    players = snap.docs.filter((d) => d.exists).map((d) => cleanPlayer(d.id, d.data() || {}));
+    meKey = "";
+    renderAll(null);
+  }, () => {});
+
+  claude.use("room").then((r) => {
+    room = r;
+    if (room) room.on("state", (msg) => { if (msg && !msg.sameTab) applyState(msg.data, "room"); });
+  });
+  claude.use("tts").then((t) => {
+    tts = t;
+    if (tts) { $("voiceBtn").hidden = false; }
+  });
+  meKey = ""; renderAll(null);
+}
+boot();
+})();
+</script>
+
+</body>
+</html>
